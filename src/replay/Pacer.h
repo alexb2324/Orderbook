@@ -17,21 +17,30 @@ public:
 	// Returns timepoint when simulator thread should wake and process the next message
 	[[nodiscard]] Timepoint dueAt(const std::uint64_t nextTimestamp) const
 	{
-		const std::chrono::nanoseconds nextTimestampDur { nextTimestamp };
-		const std::chrono::nanoseconds exchangeStartDur { exchangeStartTime_ };
-		return wallStartTime_ + (nextTimestampDur - exchangeStartDur) / playbackSpeed_;
+		const auto elapsedTime = std::chrono::nanoseconds { nextTimestamp - exchangeStartTime_ };
+
+		// Fast-forward
+		if (nextTimestamp < startAt_)
+		{
+			return wallStartTime_ + elapsedTime / 1000;
+		}
+
+		// Calculate how much exchange time was spent fast-forwarding
+		const auto fastForwardDuration = std::chrono::nanoseconds { startAt_ - exchangeStartTime_ };
+
+		// Calculate exchange time elapsed since normal playback began
+		const auto normalDuration = elapsedTime - fastForwardDuration;
+
+		return wallStartTime_ + fastForwardDuration / 1000 + normalDuration / playbackSpeed_;
 	}
 
 	[[nodiscard]] bool isDue(const std::uint64_t timestamp, const Timepoint now) noexcept
 	{
-		if (timestamp < startAt_) { return true; } // Fast-forward to startAt_ time
-
-		if (!startPacer_) [[unlikely]]
+		if (!started_) [[unlikely]]
 		{
 			exchangeStartTime_ = timestamp;
 			wallStartTime_ = now;
-			startPacer_ = true;
-			return true;
+			started_ = true;
 		}
 
 		return dueAt(timestamp) <= now;
@@ -42,5 +51,5 @@ private:
 	std::uint64_t startAt_ {};
 	std::uint64_t exchangeStartTime_ {};
 	Timepoint wallStartTime_;
-	bool startPacer_ { false };
+	bool started_ { false };
 };

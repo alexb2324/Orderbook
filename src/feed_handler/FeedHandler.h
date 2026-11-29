@@ -35,14 +35,14 @@ public:
             {
                 onDatagram(*packet);
             }
-            else if ((packet.error() == ReceiverError::Timeout && --allowableTimeouts_ == 0) || packet.error() == ReceiverError::Error)
+            else if ((packet.error() == ReceiverError::Timeout) || packet.error() == ReceiverError::Error)
             {
                 running_ = false;
             }
-            //engine_.tryPublishSnapshot();
+            engine_.tryPublishSnapshot();
         }
 
-        //engine_.tryPublishSnapshot(true);
+        engine_.tryPublishSnapshot(true);
         printSummary();
     }
 
@@ -50,15 +50,15 @@ public:
     {
         const auto decodedPacket = decodePacket(packet);
 
-        if (!decodedPacket) { ++badPackets_; return; }
+        if (!decodedPacket) { ++badPackets_; throw std::runtime_error("Bad packet detected!"); }
 
         if (decodedPacket->session != session_) { ++invalidSessionPackets_; return; }
 
         if (expectedSequenceNumber_ < decodedPacket->sequenceNumber)
         {
-            ++gaps_;
-            missedMessages_ += decodedPacket->sequenceNumber - expectedSequenceNumber_;
+            const auto missedMessages = decodedPacket->sequenceNumber - expectedSequenceNumber_;
             expectedSequenceNumber_ = decodedPacket->sequenceNumber; // Skip ahead for now
+            throw std::runtime_error(std::format("Packet drop detected, missing {} messages. Increase buffer size or slow payback speed!", missedMessages));
         }
 
         if (decodedPacket->packetType == PacketType::Heartbeat) { return; }
@@ -86,9 +86,6 @@ public:
         std::println("Total bytes processed - {}", formatBytes(processedBytes_));
         std::println("Total bad packets detected - {}", badPackets_);
         std::println("Total invalid session packets detected - {}", invalidSessionPackets_);
-        std::println("Total gaps periods - {}", gaps_);
-        std::println("Total messages missed - {}", missedMessages_);
-        std::println("Total timeouts triggered - {} / 3", 3 - allowableTimeouts_);
     }
 
     static std::string formatBytes(const std::size_t bytes)
@@ -111,9 +108,6 @@ private:
     std::array<char, moldudp64::constants::kMoldSessionIdSize> session_ {'H', 'e', 'l', 'l', 'o', 'T', 'h', 'e', 'r', 'e'};
     std::size_t badPackets_ {};
     std::size_t invalidSessionPackets_ {};
-    std::size_t gaps_ {};
-    std::size_t missedMessages_ {};
     std::size_t processedBytes_ {};
-    std::size_t allowableTimeouts_ { 3 };
     bool running_ { true };
 };

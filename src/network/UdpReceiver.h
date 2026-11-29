@@ -103,6 +103,6 @@ private:
     int socketfd_ {};
     std::array<std::byte, network::configs::kPacketBufferSize> packetBuffer_ {};
     sockaddr_in receiverAddr_ {};
-    int receiverBufferSize_ { 16 * 1024 * 1024 }; // Request 8 MB buffer to handle traffic
-    timeval receiverTimeoutConfig_ = { 5, 0 }; // 5 seconds timeout
+    int receiverBufferSize_ { 16 * 1024 * 1024 }; // Request 16 MB buffer to handle traffic
+    timeval receiverTimeoutConfig_ = { 15, 0 }; // 15 seconds timeout
 };

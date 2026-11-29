@@ -182,7 +182,7 @@ void MarketState::onDirectListingCapitalRaise(const DirectListingCapitalRaiseMes
 
 void MarketState::fillSnapshot(std::optional<itch::StockLocate> stockLocate, ConsoleSnapshotMessage& snapshotMessage) const
 {
-    /*
+
     snapshotMessage.messages = messages_;
     snapshotMessage.liveOrders = market_.liveOrders();
     snapshotMessage.exchangeTime = lastTimestamp_;
@@ -193,8 +193,23 @@ void MarketState::fillSnapshot(std::optional<itch::StockLocate> stockLocate, Con
 
     const auto& book = market_.orderbook(*stockLocate);
 
-    auto bid = book.bids().begin();
-    auto ask = book.asks().begin();
+    auto bid = book.bestBids().begin();
+    auto ask = book.bestAsks().begin();
+
+    for (std::size_t i {}; i < snapshotMessage.bids.size(); ++i)
+    {
+        if (bid != book.bestBids().end()) {
+            snapshotMessage.bids[i] = { .totalShares = bid->totalShares, .price = bid->price, .orderCount = bid->orderCount};
+            ++bid;
+        }
+
+        if (ask != book.bestAsks().end()) {
+            snapshotMessage.asks[i] = { .totalShares = ask->totalShares, .price = ask->price, .orderCount = ask->orderCount};
+            ++ask;
+        }
+    }
+
+    /*
     for (std::size_t i {}; i < snapshotMessage.bids.size(); ++i) {
         if (bid != book.bids().end()) {
             snapshotMessage.bids[i] = { .totalShares = bid->second.totalShares, .price = bid->first, .orderCount = bid->second.orderCount};
@@ -205,7 +220,7 @@ void MarketState::fillSnapshot(std::optional<itch::StockLocate> stockLocate, Con
             snapshotMessage.asks[i] = { .totalShares = ask->second.totalShares, .price = ask->first, .orderCount = ask->second.orderCount};
             ++ask;
         }
-    }
+    }*/
 
     // Scan the global tape backwards, bounded so a quiet symbol doesn't scan the whole day.
     constexpr std::size_t kMaxScan = 50'000;
@@ -219,5 +234,5 @@ void MarketState::fillSnapshot(std::optional<itch::StockLocate> stockLocate, Con
         {
             snapshotMessage.recentTrades[snapshotMessage.tradeCount++] = *it;
         }
-    }*/
+    }
 }

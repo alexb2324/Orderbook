@@ -61,8 +61,6 @@ public:
             messageSource_.prepareNextMessage();
         }
 
-        //if (!running_) { return; }
-
         if (!encoder_.empty()) { udpSender_.sendPacket(encoder_.finish()); }
 
         const auto endSessionPacket = encoder_.endOfSession();
@@ -73,8 +71,8 @@ public:
 private:
     FileSource fileSource_;
     MessageGenerator messageSource_;
-    MoldUDP64Encoder encoder_;
     Pacer pacer_;
     UdpSender udpSender_;
+    MoldUDP64Encoder encoder_;
     bool running_ { true };
 };
