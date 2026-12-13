@@ -20,9 +20,6 @@ struct ConsoleSnapshotMessage
     std::uint64_t   liveOrders {};
     itch::Timestamp exchangeTime {};   // ns since midnight
     double          wallSeconds {};
-    std::uint8_t askCount {};
-    std::uint8_t bidCount {};
-    std::uint8_t tradeCount {};
     bool symbolFound {};
 };
 

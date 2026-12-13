@@ -41,11 +41,3 @@ private:
     std::vector<Trade> tradeTape_ {};
     std::uint64_t indexOffset {};
 };
-
-/*
-matchnumber == 5010
-tape = [1000, 1001, 1002, .... ,5000, 5010, 5011, .... ,8000]
-index = [0, 1, 2, .... ,4000, 4001, 4002, .... ,7000]
-offset
-index = matchnumber - offset = 4010;
-*/

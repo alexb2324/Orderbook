@@ -179,7 +179,10 @@ int main(int argc, char* argv[])
             bool measureLatencyFlag = false;
             const std::filesystem::path file = argv[2];
             const int engineCore = std::stoi(argv[3]);
-            if (argc == 5) { measureLatencyFlag = std::strcmp(argv[4], "--latency") ? true : false; }
+            if (argc == 5)
+            {
+                measureLatencyFlag = std::strcmp(argv[4], "--latency") == 0;
+            }
             runTest(file, engineCore, measureLatencyFlag);
         }
         else

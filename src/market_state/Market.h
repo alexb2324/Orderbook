@@ -2,6 +2,7 @@
 
 #include <unordered_map>
 #include <vector>
+#include <absl/container/flat_hash_map.h>
 
 #include "../orderbook/Order.h"
 #include "../orderbook/Orderbook.h"
@@ -9,11 +10,12 @@
 #include "types/ItchTypes.h"
 #include "configs/MarketConfigs.h"
 
-class Market {
+class Market
+{
 public:
     Market() : books_ { market::configs::kStockDirectoryMaxSize }
     {
-        orderTable_.reserve(market::configs::kOrderBookReserveDailyOrderCount);
+        orderTable_.reserve(market::configs::kOrderTableReserveDailyOrderCount);
     }
 
     Market(const Market& other) = delete;
@@ -48,12 +50,36 @@ public:
         return order;
     }
 
+    // Helper reduce function to avoid additional find() operation
+    template <typename Iterator>
+    Order reduce(const Iterator it, market::Quantity quantity)
+    {
+        const Order order = it->second;
+
+        it->second.quantity -= quantity;
+        const bool orderRemoved = it->second.quantity == 0;
+
+        books_[order.stockLocate].reduce(
+            order.side,
+            order.price,
+            quantity,
+            orderRemoved
+        );
+
+        if (orderRemoved)
+        {
+            orderTable_.erase(it);
+        }
+
+        return order;
+    }
+
     // Message type D
     void remove(const market::OrderId orderId)
     {
-        if (auto it = orderTable_.find(orderId); it != orderTable_.end())
+        if (const auto it = orderTable_.find(orderId); it != orderTable_.end())
         {
-            reduce(orderId, it->second.quantity);
+            reduce(it, it->second.quantity);
         }
     }
 
@@ -63,9 +89,14 @@ public:
         const market::Price newPrice,
         const market::Quantity newQuantity)
     {
+        /*
         const Order prevOrder = orderTable_.at(prevOrderId);
         remove(prevOrderId);
         add(newOrderId, newPrice, newQuantity, prevOrder.side, prevOrder.stockLocate);
+        */
+        const auto it = orderTable_.find(prevOrderId);
+        add(newOrderId, newPrice, newQuantity, it->second.side, it->second.stockLocate);
+        reduce(it, it->second.quantity);
     }
 
     [[nodiscard]] const Orderbook& orderbook(const itch::StockLocate& stockLocate) const { return books_[stockLocate]; };
@@ -73,7 +104,8 @@ public:
     [[nodiscard]] std::size_t unknownOrders() const noexcept { return unknownOrders_; }
 
 private:
-    std::unordered_map<market::OrderId, Order> orderTable_;
+    //std::unordered_map<market::OrderId, Order> orderTable_;
+    absl::flat_hash_map<market::OrderId, Order> orderTable_;
     std::vector<Orderbook> books_;
     std::size_t unknownOrders_ {};
 };

@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.31.6)
 project(TradingSystem)
 
 set(CMAKE_CXX_STANDARD 23)
+set(ABSL_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+
+add_subdirectory(third_party/abseil-cpp)
+
 set(PROJECT_INCLUDE_DIRS
         ${PROJECT_SOURCE_DIR}/include
         ${PROJECT_SOURCE_DIR}/src
@@ -42,6 +46,10 @@ add_executable(OrderbookEngine apps/engine.cpp
         include/configs/MarketConfigs.h
         src/orderbook/MapOrderbook.h
         src/orderbook/VectorOrderbook.h
+)
+
+target_link_libraries(OrderbookEngine PRIVATE
+        absl::flat_hash_map
 )
 
 target_include_directories(OrderbookEngine PRIVATE

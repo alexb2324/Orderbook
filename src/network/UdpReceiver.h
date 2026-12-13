@@ -63,6 +63,15 @@ public:
             throw std::system_error(errno, std::system_category(), "Failed to set socket buffer size");
         }
 
+        int actualBufferSize {};
+        socklen_t optionLength = sizeof(actualBufferSize);
+        if ( getsockopt(socketfd_, SOL_SOCKET, SO_RCVBUF, &actualBufferSize, &optionLength) == -1)
+        {
+            throw std::system_error(errno, std::system_category(),
+                                    "Failed to retrieve socket buffer size");
+        }
+
+        std::println("Actual socket receive buffer: {} bytes", actualBufferSize);
         std::println("UDP Server listening on port {} ...", port);
     }
 
@@ -103,6 +112,6 @@ private:
     int socketfd_ {};
     std::array<std::byte, network::configs::kPacketBufferSize> packetBuffer_ {};
     sockaddr_in receiverAddr_ {};
-    int receiverBufferSize_ { 16 * 1024 * 1024 }; // Request 16 MB buffer to handle traffic
-    timeval receiverTimeoutConfig_ = { 15, 0 }; // 15 seconds timeout
+    int receiverBufferSize_ { network::configs::kReceiverSocketBufferSize }; // Request 16 MB buffer to handle traffic
+    timeval receiverTimeoutConfig_ = { .tv_sec = 10, .tv_usec = 0 }; // 10 seconds timeout
 };

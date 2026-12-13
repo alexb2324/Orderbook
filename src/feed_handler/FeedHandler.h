@@ -16,7 +16,6 @@
 
 using namespace std::chrono_literals;
 
-
 template<typename Engine>
 class FeedHandler
 {

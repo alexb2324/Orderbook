@@ -7,6 +7,8 @@
 #include "../../third_party/rigtorp/Seqlock.h"
 #include "ConsoleSnapshotMessage.h"
 
+using namespace std::chrono_literals;
+
 class ConsoleRenderer
 {
 public:
@@ -17,9 +19,10 @@ public:
 
     void run(const std::stop_token& stopToken)
     {
+        std::this_thread::sleep_for(2s);
         while (!stopToken.stop_requested())
         {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(100ms);
             const auto snapshot = snapshotSeqLock_.load(); // Read snapshot from SeqLock
 
             render(snapshot);
@@ -65,24 +68,14 @@ public:
         std::format_to(outputIt, "       ---------------------- Recent Trades ----------------------\n");
         std::format_to(outputIt, "       |   {:<13} {:>11} {:>9} {:>7} {:>7}   |\n", "Time", "Price", "Shares", "Side", "Type");
 
-        for (std::size_t i {}; i < message.recentTrades.size(); ++i)
+        for (const auto& trade : message.recentTrades)
         {
-            if (i < message.tradeCount)
-            {
-                const auto& trade = message.recentTrades[i];
-
-                std::format_to(outputIt, "       |   {:<13} {:>11} {:>9} {:>7} {:>7}   |\n",
+            std::format_to(outputIt, "       |   {:<13} {:>11} {:>9} {:>7} {:>7}   |\n",
                     formatTime(trade.timestamp),
                     formatPrice(trade.price),
                     trade.shares,
-                    trade.side,
-                    static_cast<char>(trade.tradeType));
-            }
-            else
-            {
-                std::format_to(outputIt, "       |   {:<13} {:>11} {:>9} {:>7} {:>7}   |\n",
-                    "-", "-", "-", "-", "-");
-            }
+                    trade.side == '\0' ? ' ' : trade.side,
+                    static_cast<char>(trade.tradeType) == '\0' ? ' ' : static_cast<char>(trade.tradeType));
         }
         std::format_to(outputIt, "       -----------------------------------------------------------\n");
     }
