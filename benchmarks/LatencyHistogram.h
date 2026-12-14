@@ -1,4 +1,6 @@
 #pragma once
+#include <bit>
+#include <algorithm>
 
 #include <array>
 #include <cstdint>

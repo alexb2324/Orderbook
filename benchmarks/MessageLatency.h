@@ -1,4 +1,5 @@
 #pragma once
+#include <print>
 #include <cstdint>
 
 #include "LatencyHistogram.h"
@@ -39,7 +40,7 @@ public:
 
     void printEachMessageLatency(double nsPerCycle) const
     {
-        for (const auto& [messageType, size] : itch::configs::kItchMessageLengthsMap)
+        for (const auto& [messageType, size] : itch::configs::kMessageTypes)
         {
             const auto& histogram = messageLatencyHistograms_[slot(messageType)];
 
