@@ -5,7 +5,7 @@
 #include <chrono>
 #include <thread>
 
-static constexpr std::size_t kRuns { 1'000'000 };
+static constexpr std::size_t kRuns { 5 };
 
 using Clock = std::chrono::steady_clock;
 
@@ -24,7 +24,7 @@ inline double calibrateNsPerCycle()
     {
         const auto c0 = cycles();
         const auto t0 = Clock::now();
-        std::this_thread::sleep_for(std::chrono::microseconds(1));
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
         const auto c1 = cycles();
         const auto t1 = Clock::now();
         running += std::chrono::duration<double, std::nano>(t1 - t0).count() / static_cast<double>(c1 - c0);

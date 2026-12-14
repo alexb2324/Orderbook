@@ -1,57 +1,11 @@
 #include "MarketState.h"
-#include "../tradebook/Trade.h"
-#include <print>
-
-
-// Message type S
-void MarketState::onSystemEvent(const SystemEventMessage& message)
-{
-}
+#include "tradebook/Trade.h"
 
 // Message type R
 void MarketState::onStockDirectory(const StockDirectoryMessage& message)
 {
+    market_.registerStock(message.header.stockLocate);
     stockDirectory_.insert(message.stock, message.header.stockLocate);
-}
-
-// Message type H
-void MarketState::onStockTradingAction(const StockTradingActionMessage& message)
-{
-}
-
-// Message type Y
-void MarketState::onRegSHORestriction(const RegSHORestrictionMessage& message)
-{
-}
-
-// Message type L
-void MarketState::onMarketParticipantPosition(const MarketParticipantPositionMessage& message)
-{
-}
-
-// Message type V
-void MarketState::onMWCBDeclineLevel(const MWCBDeclineLevelMessage& message)
-{
-}
-
-// Message type W
-void MarketState::onMWCBStatus(const MWCBStatusMessage& message)
-{
-}
-
-// Message type K
-void MarketState::onIPOQuotingPeriodUpdate(const IPOQuotingPeriodUpdateMessage& message)
-{
-}
-
-// Message type J
-void MarketState::onLULDAuctionCollar(const LULDAuctionCollarMessage& message)
-{
-}
-
-// Message type h
-void MarketState::onOperationalHalt(const OperationalHaltMessage& message)
-{
 }
 
 // Message type A
@@ -77,7 +31,7 @@ void MarketState::onAddOrderMPID(const AddOrderMPIDMessage& message)
 // Message type E
 void MarketState::onOrderExecuted(const OrderExecutedMessage& message)
 {
-    const auto order = market_.reduce(message.orderReferenceNumber, message.executedShares);
+    const auto order = market_.reduce(message.orderReferenceNumber, message.executedShares, message.header.stockLocate);
     tradeBook_.recordTrade( Trade {
         .timestamp = message.header.timestamp,
         .matchNumber = message.matchNumber,
@@ -92,7 +46,7 @@ void MarketState::onOrderExecuted(const OrderExecutedMessage& message)
 // Message type C
 void MarketState::onOrderExecutedWithPrice(const OrderExecutedWithPriceMessage& message)
 {
-    const auto order = market_.reduce(message.orderReferenceNumber, message.executedShares);
+    const auto order = market_.reduce(message.orderReferenceNumber, message.executedShares, message.header.stockLocate);
 
     if (message.printable != 'Y') { return; }
 
@@ -110,13 +64,13 @@ void MarketState::onOrderExecutedWithPrice(const OrderExecutedWithPriceMessage& 
 // Message type X
 void MarketState::onOrderCancelled(const OrderCancelMessage& message)
 {
-    market_.reduce(message.orderReferenceNumber, message.cancelledShares);
+    market_.reduce(message.orderReferenceNumber, message.cancelledShares, message.header.stockLocate);
 }
 
 // Message type D
 void MarketState::onOrderDelete(const OrderDeleteMessage& message)
 {
-    market_.remove(message.orderReferenceNumber);
+    market_.remove(message.orderReferenceNumber, message.header.stockLocate);
 }
 
 // Message type U
@@ -125,7 +79,7 @@ void MarketState::onOrderReplace(const OrderReplaceMessage& message)
     market_.replace(message.originalOrderReferenceNumber,
         message.newOrderReferenceNumber,
         message.price,
-        message.shares);
+        message.shares, message.header.stockLocate);
 }
 
 // Message type P
@@ -162,77 +116,5 @@ void MarketState::onBrokenTrade(const BrokenTradeMessage& message)
     if (auto* trade = tradeBook_.findTrade(message.matchNumber))
     {
         trade->broken = true;
-    }
-}
-
-// Message type I
-void MarketState::onNOII(const NOIIMessage& message)
-{
-}
-
-// Message type N
-void MarketState::onRetailPriceImprovement(const RetailPriceImprovementMessage& message)
-{
-}
-
-// Message type O
-void MarketState::onDirectListingCapitalRaise(const DirectListingCapitalRaiseMessage& message)
-{
-}
-
-void MarketState::fillSnapshot(std::optional<itch::StockLocate> stockLocate, ConsoleSnapshotMessage& snapshotMessage) const
-{
-
-    snapshotMessage.messages = messages_;
-    snapshotMessage.liveOrders = market_.liveOrders();
-    snapshotMessage.exchangeTime = lastTimestamp_;
-    snapshotMessage.symbolFound = stockLocate.has_value();
-
-    if (!stockLocate) { return; }
-
-    const auto& book = market_.orderbook(*stockLocate);
-
-    auto bid = book.bestBids().begin();
-    auto ask = book.bestAsks().begin();
-
-    for (std::size_t i {}; i < snapshotMessage.bids.size(); ++i)
-    {
-        if (bid != book.bestBids().end()) {
-            snapshotMessage.bids[i] = { .totalShares = bid->totalShares, .price = bid->price, .orderCount = bid->orderCount};
-            ++bid;
-        }
-
-        if (ask != book.bestAsks().end()) {
-            snapshotMessage.asks[i] = { .totalShares = ask->totalShares, .price = ask->price, .orderCount = ask->orderCount};
-            ++ask;
-        }
-    }
-
-    /*
-    for (std::size_t i {}; i < snapshotMessage.bids.size(); ++i) {
-        if (bid != book.bids().end()) {
-            snapshotMessage.bids[i] = { .totalShares = bid->second.totalShares, .price = bid->first, .orderCount = bid->second.orderCount};
-            ++bid;
-        }
-
-        if (ask != book.asks().end()) {
-            snapshotMessage.asks[i] = { .totalShares = ask->second.totalShares, .price = ask->first, .orderCount = ask->second.orderCount};
-            ++ask;
-        }
-    }*/
-
-    // Scan the global tape backwards, bounded so a quiet symbol doesn't scan the whole day.
-    constexpr std::size_t kMaxScan { 50'000 };
-    const auto& allTrades = tradeBook_.trades();
-    std::size_t scanned {};
-    std::size_t recentTradesIdx {};
-    for (auto it = allTrades.rbegin();
-            it != allTrades.rend() && recentTradesIdx < snapshotMessage.recentTrades.size() && scanned < kMaxScan;
-            ++it, ++scanned)
-    {
-        if (it->stockLocate == *stockLocate)
-        {
-            snapshotMessage.recentTrades[recentTradesIdx++] = *it;
-        }
     }
 }

@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "../tradebook/Trade.h"
+#include "tradebook/Trade.h"
 
 struct SnapshotLevel
 {
@@ -11,7 +11,7 @@ struct SnapshotLevel
     std::uint32_t orderCount {};
 };
 
-struct ConsoleSnapshotMessage
+struct MarketSnapshot
 {
     std::array<SnapshotLevel, 10> asks {};
     std::array<SnapshotLevel, 10> bids {};
@@ -22,5 +22,3 @@ struct ConsoleSnapshotMessage
     double          wallSeconds {};
     bool symbolFound {};
 };
-
-

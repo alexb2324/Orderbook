@@ -4,26 +4,25 @@
 #include <iterator>
 #include <string>
 
-#include "../../third_party/rigtorp/Seqlock.h"
-#include "ConsoleSnapshotMessage.h"
-
-using namespace std::chrono_literals;
+#include <thread>
+#include <cstdio>
+#include "snapshot/SnapshotPublisher.h"
 
 class ConsoleRenderer
 {
 public:
-    explicit ConsoleRenderer(std::string_view symbol, const rigtorp::Seqlock<ConsoleSnapshotMessage>& seqLock)
+    explicit ConsoleRenderer(std::string_view symbol, const SnapshotPublisher& publisher)
     :   symbol_ { symbol },
-        snapshotSeqLock_ { seqLock }
-    {}
+        publisher_ { publisher }
+    { }
 
     void run(const std::stop_token& stopToken)
     {
-        std::this_thread::sleep_for(2s);
+        std::this_thread::sleep_for(std::chrono::seconds(2));
         while (!stopToken.stop_requested())
         {
-            std::this_thread::sleep_for(100ms);
-            const auto snapshot = snapshotSeqLock_.load(); // Read snapshot from SeqLock
+            std::this_thread::sleep_for(console::config::kPublishToConsoleInterval);
+            const auto snapshot = publisher_.load();
 
             render(snapshot);
             std::fwrite(consoleFrame_.data(), 1, consoleFrame_.size(), stdout);
@@ -31,28 +30,26 @@ public:
         }
     }
 
-    void render(const ConsoleSnapshotMessage& message)
+    void render(const MarketSnapshot& message)
     {
         consoleFrame_.clear();
         const auto outputIt = std::back_inserter(consoleFrame_);
         std::format_to(outputIt, "\x1b[H\x1b[J"); // cursor home + clear: one write, no flicker
 
-        std::format_to(outputIt, "Msgs Processed: {:>12} ({:>3.2f}M Msg/s)     Live Orders: {:>12}\n",
+        std::format_to(outputIt, "Msgs Processed: {:>12}                   Live Orders: {:>12}\n",
             formatNumberWithCommas(message.messages),
-            message.wallSeconds > 0 ? message.messages / message.wallSeconds / 1e6 : 0.0,
             formatNumberWithCommas(message.liveOrders));
         std::format_to(outputIt, "Stock: {:<6}   Price: {:<8}              Exchange Time: {}\n\n\n", symbol_, formatPriceHeader(message.recentTrades.front().price), formatTime(message.exchangeTime));
 
         std::format_to(outputIt, " ------------------------------ Orderbook ------------------------------\n");
-        std::format_to(outputIt, " |   {:>6} {:>9} {:>11}   |   {:<11} {:<9} {:<6}   |\n", "Volume", "Shares", "Price", "Price", "Shares", "Volume");
+        std::format_to(outputIt, " |   {:>6} {:>9} {:>11}   |   {:<11} {:<9} {:<6}   |\n", "Orders", "Shares", "Price", "Price", "Shares", "Orders");
 
         if (!message.symbolFound)
         {
-            std::format_to(outputIt, "\n{:<14}(15 Second Session Timeout)\n"," ");
             std::format_to(outputIt, "\n{:<14}(Symbol not in stock directory yet!)\n"," "); return;
         }
 
-        for (int i {}; i < message.bids.size(); ++i)
+        for (std::size_t i {}; i < message.bids.size(); ++i)
         {
             std::string left(29, ' '), right;
             left = std::format(" |   {:>6} {:>9} {:>11}", message.bids[i].orderCount, message.bids[i].totalShares, formatPrice(message.bids[i].price));
@@ -60,8 +57,6 @@ public:
 
             std::format_to(outputIt, "{}   |   {}\n", left, right);
         }
-
-
 
         // Trades processing
         std::format_to(outputIt, " -----------------------------------------------------------------------\n\n");
@@ -87,7 +82,7 @@ public:
     static std::string formatTime(itch::Timestamp ns)
     {
         const auto s = ns / 1'000'000'000;
-        return std::format("{:02}:{:02}:{:02}.{:03}", s / 3600, s / 60 % 60, s % 60, ns % 1'000);
+        return std::format("{:02}:{:02}:{:02}.{:03}", s / 3600, s / 60 % 60, s % 60, ns / 1'000'000 % 1'000);
     }
 
     static std::string formatNumberWithCommas(std::size_t value)
@@ -103,6 +98,6 @@ public:
 
 private:
     std::string symbol_ {};
-    const rigtorp::Seqlock<ConsoleSnapshotMessage>& snapshotSeqLock_;
+    const SnapshotPublisher& publisher_;
     std::string consoleFrame_ {};
 };

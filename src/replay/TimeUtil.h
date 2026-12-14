@@ -2,24 +2,20 @@
 
 #include <cstdint>
 #include <optional>
-#include <string>
+#include <string_view>
 
-[[nodiscard]] inline std::optional<std::uint64_t> parseTimeOfDay(const std::string& timeText) noexcept
+[[nodiscard]] inline std::optional<std::uint64_t> parseTimeOfDay(std::string_view text) noexcept
 {
-	auto field = [&timeText](const std::uint8_t pos, const std::uint8_t max) -> std::optional<std::size_t>
-	{
-		auto value = std::stoi(timeText.substr(pos, 2));
-		if (value > max) { return std::nullopt; }
-		return value;
-	};
+    if (text.size() != 5 || text[2] != ':') { return std::nullopt; }
 
+    for (int i : {0, 1, 3, 4})
+    {
+        if (text[i] < '0' || text[i] > '9') { return std::nullopt; }
+    }
+    const int hours = 10 * (text[0] - '0') + (text[1] - '0');
+    const int minutes = 10 * (text[3] - '0') + (text[4] - '0');
 
-	if (timeText.size() != 5 && timeText[2] != ':') { return std::nullopt; }
+    if (hours >= 24 || minutes >= 60) { return std::nullopt; }
 
-	const auto hours = field(0, 23);
-	const auto mins = field(3, 59);
-
-	if (!hours || !mins) { return std::nullopt; }
-
-	return (*hours * 3'600 + *mins * 60) * 1'000'000'000ull;
+    return (hours * 3600 + minutes * 60) * 1'000'000'000ull;
 }

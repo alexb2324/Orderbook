@@ -4,11 +4,11 @@
 #include <thread>
 #include <chrono>
 
-#include "../protocol/moldudp64/MoldUDP64Encoder.h"
+#include "protocol/moldudp64/MoldUDP64Encoder.h"
 #include "MessageGenerator.h"
-#include "../network/UdpSender.h"
+#include "network/UdpSender.h"
 #include "Pacer.h"
-#include "../data_source/filesource/FileSource.h"
+#include "data_source/filesource/FileSource.h"
 
 using namespace std::chrono_literals;
 
@@ -28,18 +28,17 @@ public:
         std::println("Starting message parsing...");
         std::this_thread::sleep_for(1s);
 
-        while (const auto message = messageSource_.message())
+        while (const auto message = messageSource_.next())
         {
             auto timeNow = std::chrono::steady_clock::now();
 
-            if (!pacer_.isDue(message->timestamp, timeNow))
+            const auto wakeTime = pacer_.dueAt(message->timestamp, timeNow);
+            if (wakeTime > timeNow)
             {
                 if (!encoder_.empty())
                 {
                     udpSender_.sendPacket(encoder_.finish());
                 }
-
-                const auto wakeTime = pacer_.dueAt(message->timestamp);
 
                 while (timeNow + std::chrono::seconds(1) < wakeTime)
                 {
@@ -49,16 +48,14 @@ public:
                 }
 
                 std::this_thread::sleep_until(wakeTime);
-                continue;
             }
 
             if (!encoder_.tryAddMessage(message->bytes))
             {
                 udpSender_.sendPacket(encoder_.finish());
-                continue;
+                if (!encoder_.tryAddMessage(message->bytes))
+                    throw std::runtime_error("ITCH frame exceeds packet capacity");
             }
-
-            messageSource_.prepareNextMessage();
         }
 
         if (!encoder_.empty()) { udpSender_.sendPacket(encoder_.finish()); }
@@ -74,5 +71,4 @@ private:
     Pacer pacer_;
     UdpSender udpSender_;
     MoldUDP64Encoder encoder_;
-    bool running_ { true };
 };

@@ -1,82 +1,37 @@
 cmake_minimum_required(VERSION 3.31.6)
-project(TradingSystem)
+project(TradingSystem LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(ABSL_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+add_subdirectory(third_party/abseil-cpp EXCLUDE_FROM_ALL)
+find_package(Threads REQUIRED)
 
-add_subdirectory(third_party/abseil-cpp)
+set(ORDERBOOK_TYPE VECTOR CACHE STRING "Price level storage (VECTOR or MAP)")
+set_property(CACHE ORDERBOOK_TYPE PROPERTY STRINGS VECTOR MAP)
 
-set(PROJECT_INCLUDE_DIRS
-        ${PROJECT_SOURCE_DIR}/include
-        ${PROJECT_SOURCE_DIR}/src
-        ${PROJECT_SOURCE_DIR}/third_party
-)
+add_library(market_core src/parser/Decode.cpp src/market_state/MarketState.cpp)
+target_include_directories(market_core PUBLIC include src)
+target_link_libraries(market_core PUBLIC absl::flat_hash_map)
+if(ORDERBOOK_TYPE STREQUAL "MAP")
+    target_compile_definitions(market_core PUBLIC MAP_ORDERBOOK)
+elseif(NOT ORDERBOOK_TYPE STREQUAL "VECTOR")
+    message(FATAL_ERROR "ORDERBOOK_TYPE must be VECTOR or MAP")
+endif()
 
-add_executable(OrderbookEngine apps/engine.cpp
-        src/parser/Decode.cpp
-        src/parser/Decode.h
-        src/parser/Dispatch.h
-        src/parser/Messages.h
-        src/orderbook/Orderbook.h
-        src/tradebook/Trade.h
-        src/tradebook/Tradebook.h
-        src/stock_directory/StockDirectory.h
-        src/market_state/MarketState.cpp
-        src/market_state/MarketState.h
-        src/data_source/filesource/FileSource.h
-        src/orderbook/Order.h
-        src/market_state/Market.h
-        src/console/ConsoleRenderer.h
-        src/feed_handler/FeedHandler.h
-        src/network/UdpReceiver.h
-        src/protocol/moldudp64/MoldUDP64Decoder.h
-        src/console/ConsoleSnapshotMessage.h
-        third_party/rigtorp/Seqlock.h
-        src/book_engine/BookEngine.h
-        benchmarks/LatencyHistogram.h
-        benchmarks/BenchmarkUtil.h
-        benchmarks/MessageLatency.h
-        include/types/MarketTypes.h
-        include/types/TradebookTypes.h
-        include/types/OrderbookTypes.h
-        include/types/ItchTypes.h
-        include/configs/MoldUDP64Constants.h
-        include/configs/NetworkConfigs.h
-        include/configs/ConsoleConfigs.h
-        include/configs/MarketConfigs.h
-        src/orderbook/MapOrderbook.h
-        src/orderbook/VectorOrderbook.h
-)
+add_executable(OrderbookEngine apps/engine.cpp)
+target_include_directories(OrderbookEngine PRIVATE benchmarks)
+target_link_libraries(OrderbookEngine PRIVATE market_core Threads::Threads)
 
-target_link_libraries(OrderbookEngine PRIVATE
-        absl::flat_hash_map
-)
+add_executable(FeedReplay apps/feed_sim.cpp)
+target_include_directories(FeedReplay PRIVATE include src)
+target_link_libraries(FeedReplay PRIVATE Threads::Threads)
 
-target_include_directories(OrderbookEngine PRIVATE
-        ${PROJECT_SOURCE_DIR}/include
-        ${PROJECT_SOURCE_DIR}/src
-        ${PROJECT_SOURCE_DIR}/third_party
-)
-
-add_executable(FeedReplay apps/feed_sim.cpp
-        src/replay/MessageGenerator.h
-        src/protocol/moldudp64/MoldUDP64Encoder.h
-        src/replay/Pacer.h
-        src/network/UdpSender.h
-        src/replay/FeedSimulator.h
-        src/data_source/filesource/FileSource.h
-        src/replay/TimeUtil.h
-        include/types/MarketTypes.h
-        include/types/TradebookTypes.h
-        include/types/OrderbookTypes.h
-        include/types/ItchTypes.h
-        include/configs/MoldUDP64Constants.h
-        include/configs/NetworkConfigs.h
-        include/configs/ItchConfigs.h
-        include/configs/MarketConfigs.h
-)
-
-target_include_directories(FeedReplay PRIVATE
-        ${PROJECT_SOURCE_DIR}/include
-        ${PROJECT_SOURCE_DIR}/src
-)
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(CoreTests tests/CoreTests.cpp)
+    target_link_libraries(CoreTests PRIVATE market_core)
+    foreach(suite Market InvalidOrders Books Snapshot Protocol Replay Trades)
+        add_test(NAME ${suite} COMMAND CoreTests ${suite})
+    endforeach()
+endif()
