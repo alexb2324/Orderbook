@@ -1,15 +1,13 @@
 #pragma once
 
-#include <algorithm>
 #include <cassert>
 
-#include "../../parser/Decode.h"
+#include "parser/Decode.h"
 #include "configs/NetworkConfigs.h"
 #include "configs/MoldUDP64Constants.h"
 
 class MoldUDP64Encoder
 {
-
 public:
     MoldUDP64Encoder() = default;
 
@@ -27,8 +25,7 @@ public:
     // Create completed data packet
     [[nodiscard]] itch::Bytes finish() noexcept
     {
-        assert(messageCount_ > 0);
-        writePacketHeader();
+        writePacketHeader(packetSequenceNumber_, messageCount_);
         const itch::Bytes packet {packetBuffer_.data(), currentOffset_};
 
         // Cleanup
@@ -42,7 +39,6 @@ public:
 
     [[nodiscard]] itch::Bytes heartBeat() noexcept
     {
-        assert(messageCount_ == 0);
         // Pass values to writePacketHeader() so you keep the class's state in case still building packet.
         writePacketHeader(packetSequenceNumber_, 0);
         // Return and send only the header
@@ -51,7 +47,6 @@ public:
 
     [[nodiscard]] itch::Bytes endOfSession() noexcept
     {
-        assert(messageCount_ == 0);
         // Pass values to writePacketHeader() so you keep the class's state in case still building packet.
         writePacketHeader(packetSequenceNumber_, moldudp64::constants::kEOSMessageCount);
         // Return and send only the header
@@ -60,15 +55,6 @@ public:
 
 private:
 
-    // Use Encoder state for header creation, for data packets
-    void writePacketHeader() noexcept
-    {
-        std::memcpy(packetBuffer_.data(), sessionId_.data(), sessionId_.size());
-        storeBigEndian<std::uint64_t>(packetBuffer_.data() + 10, packetSequenceNumber_);
-        storeBigEndian<std::uint16_t>(packetBuffer_.data() + 18, messageCount_);
-    }
-
-    // For heartbeat and EOS packets
     void writePacketHeader(const std::uint64_t sequenceNumber, const std::uint16_t messageCount) noexcept
     {
         std::memcpy(packetBuffer_.data(), sessionId_.data(), sessionId_.size());
@@ -80,5 +66,5 @@ private:
     std::size_t currentOffset_ { moldudp64::constants::kPacketHeaderLength };
     std::uint64_t packetSequenceNumber_ { 1 };
     std::uint16_t messageCount_ {};
-    std::array<char, moldudp64::constants::kMoldSessionIdSize> sessionId_ {'H', 'e', 'l', 'l', 'o', 'T', 'h', 'e', 'r', 'e'};
+    static constexpr auto sessionId_ = moldudp64::constants::kSessionId;
 };

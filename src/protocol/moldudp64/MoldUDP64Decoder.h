@@ -4,7 +4,7 @@
 #include <array>
 #include <optional>
 
-#include "../../parser/Decode.h"
+#include "parser/Decode.h"
 #include "configs/MoldUDP64Constants.h"
 
 
@@ -35,20 +35,15 @@ struct DecodedPacket
     packet.sequenceNumber = convertBLEndian<std::uint64_t>(datagram.data() + 10);
     packet.messageCount = convertBLEndian<std::uint16_t>(datagram.data() + 18);
 
-    if (packet.messageCount == 0 && datagram.size() == moldudp64::constants::kPacketHeaderLength)
+    packet.bytes = datagram.subspan(moldudp64::constants::kPacketHeaderLength);
+    if (packet.messageCount == 0 || packet.messageCount == moldudp64::constants::kEOSMessageCount)
     {
-        packet.packetType = PacketType::Heartbeat;
-        return packet;
+        if (!packet.bytes.empty()) return std::nullopt;
+        packet.packetType = packet.messageCount == 0 ? PacketType::Heartbeat : PacketType::EndOfSession;
     }
-
-    if (packet.messageCount == moldudp64::constants::kEOSMessageCount && datagram.size() == moldudp64::constants::kPacketHeaderLength)
+    else
     {
-        packet.packetType = PacketType::EndOfSession;
-        return packet;
+        packet.packetType = PacketType::Data;
     }
-
-    packet.packetType = PacketType::Data;
-    packet.bytes = datagram.subspan(moldudp64::constants::kPacketHeaderLength, datagram.size() - moldudp64::constants::kPacketHeaderLength);
-
     return packet;
 }

@@ -3,15 +3,10 @@
 #include <map>
 #include <functional>
 #include <cstdint>
+#include <ranges>
 
 #include "types/MarketTypes.h"
-
-
-struct OrderbookLevel // L2 Orderbook Level Information
-{
-    std::uint64_t totalShares {};
-    std::uint32_t orderCount {};
-};
+#include "OrderbookLevel.h"
 
 class MapOrderbook     // Per Stock: L2 Price Levels
 {
@@ -21,6 +16,7 @@ public:
     using AskLevels = std::map<market::Price, OrderbookLevel, std::less<>>;
 
     MapOrderbook() = default;
+    void reserveLevels() noexcept {}
 
     MapOrderbook(const MapOrderbook& other) = delete;
     MapOrderbook& operator=(const MapOrderbook& other) = delete;
@@ -48,6 +44,7 @@ private:
     void addOrderToLevel(Map& orderbookSide, market::Price price, market::Quantity quantity)
     {
         OrderbookLevel& level = orderbookSide[price];
+        level.price = price;
         level.totalShares += quantity;
         ++level.orderCount;
     };
