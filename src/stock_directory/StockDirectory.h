@@ -1,6 +1,6 @@
 #pragma once
 
-#include <print>
+#include <stdexcept>
 #include <optional>
 
 #include "types/ItchTypes.h"
@@ -18,17 +18,16 @@ public:
 
     [[nodiscard]] std::size_t size() const noexcept { return directorySize_; }
 
-    void printStockEntry(const itch::StockLocate stockLocate) const
-    {
-        std::println("Stock Locate - {}, Stock Symbol - {}", stockLocate, stockMapping_[stockLocate].displaySymbol());
-    }
-
-
     void insert(const itch::Symbol& stock, const itch::StockLocate stockLocate)
     {
+        if (stockMapping_[stockLocate].symbolPadded.front() != '\0')
+        {
+            if (stockMapping_[stockLocate].symbolPadded != stock.symbolPadded)
+                throw std::runtime_error("Conflicting symbols for one stock locate");
+            return; // Directory metadata can be refreshed during the session.
+        }
         stockMapping_[stockLocate] = stock;
         ++directorySize_;
-        //printStockEntry(stockLocate);
     }
 
     [[nodiscard]] itch::Symbol find(const itch::StockLocate stockLocate) const noexcept

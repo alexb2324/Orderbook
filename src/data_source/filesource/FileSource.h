@@ -1,4 +1,5 @@
 #pragma once
+#include "FileDescriptor.h"
 
 #include <cstdint>
 #include <span>
@@ -19,7 +20,8 @@ public:
     :   mapping_ { MAP_FAILED },
         mappingSize_ {}
     {
-        const int fd = open(filePath.c_str(), O_RDONLY);
+        const FileDescriptor file(open(filePath.c_str(), O_RDONLY | O_NONBLOCK));
+        const int fd = file.get();
 
         if (fd == -1)
         {
@@ -31,37 +33,24 @@ public:
         if (fstat(fd, &fileInfo) == -1)
         {
             const int error = errno;
-            close(fd);
             throw std::system_error(error, std::system_category(), "Failed to get file stats");
         }
 
-        if (fileInfo.st_mode <= 0)
+        if (!S_ISREG(fileInfo.st_mode) || fileInfo.st_size <= 0)
         {
-            close(fd);
-            throw std::runtime_error("Invalid file size");
+            throw std::runtime_error("Expected a non-empty regular file");
         }
 
         const auto fileSize = static_cast<std::size_t>(fileInfo.st_size);
 
-        void* mapping = nullptr;
-
-        if (pagingFlag)
-        {
-            mapping = mmap(nullptr, fileSize, PROT_READ, MAP_PRIVATE | MAP_POPULATE, fd, 0);
-        }
-        else
-        {
-            mapping = mmap(nullptr, fileSize, PROT_READ, MAP_PRIVATE, fd, 0);
-        }
+        const int flags = MAP_PRIVATE | (pagingFlag ? MAP_POPULATE : 0);
+        void* mapping = mmap(nullptr, fileSize, PROT_READ, flags, fd, 0);
 
         if (mapping == MAP_FAILED)
         {
             const int error = errno;
-            close(fd);
             throw std::system_error(error, std::system_category(), "Failed to map file");
         }
-
-        close(fd);
 
         mapping_ = mapping;
         mappingSize_ = fileSize;

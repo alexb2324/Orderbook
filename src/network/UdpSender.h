@@ -1,4 +1,8 @@
 #pragma once
+#include <print>
+#include <cstring>
+#include "types/ItchTypes.h"
+#include "data_source/filesource/FileDescriptor.h"
 
 #include <string>
 #include <sys/socket.h>
@@ -7,8 +11,6 @@
 #include <unistd.h>
 #include <system_error>
 
-#include "types/ItchTypes.h"
-
 class UdpSender
 {
 public:
@@ -16,7 +18,7 @@ public:
     :   socketfd_ { socket(AF_INET, SOCK_DGRAM, 0) }
     {
 
-        if (socketfd_ == -1)
+        if (socketfd_.get() == -1)
         {
             throw std::system_error(errno, std::system_category(), "Failed to open socket");
         }
@@ -27,16 +29,14 @@ public:
         destAddr_.sin_port = htons(port);
         if (inet_pton(AF_INET, address.c_str(), &destAddr_.sin_addr) <= 0)
         {
-            close(socketfd_);
-            throw std::system_error(errno, std::system_category(), "Error occurred with address conversion");
+            throw std::invalid_argument("Invalid IPv4 address");
         }
         std::println("Created UDP socket to address {}, on port {}", address, port);
     }
 
-
     void sendPacket(itch::Bytes packet)
     {
-        const auto sentBytes = sendto(socketfd_,
+        const auto sentBytes = sendto(socketfd_.get(),
             packet.data(),
             packet.size(),
             0,
@@ -49,7 +49,6 @@ public:
             throw std::system_error(errno, std::system_category(), "Something went wrong while sending packet.");
         }
 
-        sentBytes_ += static_cast<std::size_t>(sentBytes);
     }
 
     UdpSender(const UdpSender& other) = delete;
@@ -57,13 +56,7 @@ public:
     UdpSender(UdpSender&& other) = delete;
     UdpSender& operator=(UdpSender&& other) = delete;
 
-    ~UdpSender()
-    {
-        close(socketfd_);
-    }
-
 private:
-    int socketfd_;
+    FileDescriptor socketfd_;
     sockaddr_in destAddr_ {};
-    std::size_t sentBytes_ {};
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <stdexcept>
 #include <vector>
 #include <cstddef>
 
@@ -21,7 +22,13 @@ public:
     [[nodiscard]] Trade& lastTrade() { return tradeTape_.back(); }
     [[nodiscard]] std::size_t size() const noexcept { return tradeTape_.size(); }
 
-    void recordTrade(const Trade& trade) { tradeTape_.push_back(trade); }
+    // Binary search requires nondecreasing match numbers within a session.
+    void recordTrade(const Trade& trade)
+    {
+        if (!tradeTape_.empty() && trade.matchNumber < tradeTape_.back().matchNumber) [[unlikely]]
+            throw std::runtime_error("Trade match numbers out of order");
+        tradeTape_.push_back(trade);
+    }
 
     Trade* findTrade(const itch::MatchNumber matchNumber)
     {
@@ -39,5 +46,4 @@ public:
 
 private:
     std::vector<Trade> tradeTape_ {};
-    std::uint64_t indexOffset {};
 };
