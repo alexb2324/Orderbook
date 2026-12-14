@@ -1,68 +1,29 @@
 #pragma once
 
-#include <cstdint>
-#include <span>
-#include <filesystem>
-
-#include "../parser/Decode.h"
-
-#include "configs/ItchConfigs.h"
-
+#include <optional>
+#include "parser/ItchFrameReader.h"
 
 struct SourceMessage
 {
     itch::Bytes bytes;
-    std::uint64_t timestamp;
-    std::uint64_t sequenceNumber;
+    itch::Timestamp timestamp;
 };
-
 
 class MessageGenerator
 {
 public:
     explicit MessageGenerator(itch::Bytes data)
-        : fileData_ { data }
-    {
-        decodeNextMessage();
-        if (!nextMessage_) { throw std::runtime_error("Not able to decode messages from source"); }
-    }
+    : reader_ { data }
+    { }
 
-    void prepareNextMessage() noexcept
+    std::optional<SourceMessage> next()
     {
-        decodeNextMessage();
+        if (reader_.empty()) return std::nullopt;
+        const auto frame = reader_.next();
+        validateMessage(frame.payload());
+        return SourceMessage {frame.bytes, convertBLEndian48(frame.payload().data() + 5)};
     }
-
-    [[nodiscard]] std::optional<SourceMessage> message() const
-    {
-        return nextMessage_;
-    }
-
 
 private:
-
-    void decodeNextMessage() noexcept
-    {
-        nextMessage_.reset();
-
-        if (currentOffset_ + itch::configs::kItchMessageOffset > fileData_.size()) { return; }
-
-        const auto msgLength = convertBLEndian<itch::MessageLength>(fileData_.data() + currentOffset_);
-
-        if (currentOffset_ + itch::configs::kItchMessageOffset + msgLength > fileData_.size()) { return; }
-        if (msgLength == 0) { return; }
-
-        nextMessage_ = {.bytes = fileData_.subspan(currentOffset_, itch::configs::kItchMessageOffset + msgLength),
-            .timestamp = convertBLEndian48(fileData_.data() + currentOffset_ + itch::configs::kItchMessageOffset + 5),
-            .sequenceNumber = sequenceNumber_};
-
-        currentOffset_ += itch::configs::kItchMessageOffset + msgLength;
-        ++sequenceNumber_;
-    }
-
-
-private:
-    std::optional<SourceMessage> nextMessage_ {};
-    itch::Bytes fileData_ {};
-    std::size_t currentOffset_ {};
-    std::uint64_t sequenceNumber_ { 1 };
+    ItchFrameReader reader_;
 };
