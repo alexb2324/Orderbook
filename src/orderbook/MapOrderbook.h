@@ -4,7 +4,6 @@
 #include <functional>
 #include <cstdint>
 
-
 #include "types/MarketTypes.h"
 
 
@@ -40,8 +39,8 @@ public:
         side == market::Side::Buy ? reduceLevel(bids_, price, quantity, orderRemoved) : reduceLevel(asks_, price, quantity, orderRemoved);
     }
 
-    [[nodiscard]] const BidLevels& bids() const noexcept { return bids_; }
-    [[nodiscard]] const AskLevels& asks() const noexcept { return asks_; }
+    [[nodiscard]] auto bestBids() const noexcept { return bids_ | std::views::values; }
+    [[nodiscard]] auto bestAsks() const noexcept { return asks_ | std::views::values; }
 
 private:
 

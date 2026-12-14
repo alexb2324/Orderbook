@@ -20,7 +20,9 @@ public:
 
     using BookLevels = std::vector<OrderbookLevel>;
 
-    VectorOrderbook()
+    VectorOrderbook() = default;
+
+    void reserveLevels()
     {
         bids_.reserve(1'000);
         asks_.reserve(1'000);
@@ -49,11 +51,10 @@ public:
     [[nodiscard]] auto bestBids() const noexcept { return bids_ | std::views::reverse; }
     [[nodiscard]] auto bestAsks() const noexcept { return asks_ | std::views::reverse; }
 
-
 private:
 
     void addOrderToBids(market::Price price, market::Quantity quantity)
-    {   
+    {
         if (bids_.empty() || price > bids_.rbegin()->price)
         {
             bids_.emplace_back(quantity, price, 1);
@@ -73,7 +74,7 @@ private:
             {
                 bids_.insert(it.base(), OrderbookLevel {quantity, price, 1});
                 return;
-            } 
+            }
         }
 
         bids_.insert(bids_.begin(), OrderbookLevel {quantity, price, 1});
@@ -100,7 +101,7 @@ private:
             {
                 asks_.insert(it.base(), OrderbookLevel {quantity, price, 1});
                 return;
-            } 
+            }
         }
 
         asks_.insert(asks_.begin(), OrderbookLevel {quantity, price, 1});

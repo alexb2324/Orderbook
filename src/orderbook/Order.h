@@ -1,4 +1,5 @@
 #pragma once
+#include "types/ItchTypes.h"
 
 #include "types/MarketTypes.h"
 

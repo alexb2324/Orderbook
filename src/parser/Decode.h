@@ -19,7 +19,8 @@ template <std::unsigned_integral T>
 {
     std::uint64_t v {};
     std::memcpy(&v, p, 6);
-    return std::byteswap(v) >> 16;
+    if constexpr (std::endian::native == std::endian::little) v = std::byteswap(v);
+    return v >> 16;
 }
 
 template <std::unsigned_integral T>
