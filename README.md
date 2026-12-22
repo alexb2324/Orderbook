@@ -9,9 +9,11 @@ A C++23 market data engine that reconstructs the visible order book for every sy
 
 [How it works](#how-it-works) · [Build and test](#build-and-test) · [Download the dataset](#full-day-dataset) · [UDP tuning](#udp-tuning)
 
-![UDP receiver starting on port 6969, followed by AAPL bids, asks and trades updating at the market open](docs/live-replay.gif)
-
-*The UDP receiver starts up, then the recording jumps to the 09:30 market open on January 30, 2019. AAPL bids, asks and trades update in the terminal at 10× speed.*
+<p align="center">
+  <img src="docs/live-replay.gif" alt="UDP receiver starting on port 6969, followed by AAPL bids, asks and trades updating at the market open">
+  <br>
+  <em>The UDP receiver starts up, then the recording jumps to the 09:30 market open on January 30, 2019. AAPL bids, asks and trades update in the terminal at 10× speed.</em>
+</p>
 
 ## How it works
 
