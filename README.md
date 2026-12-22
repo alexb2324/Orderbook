@@ -9,6 +9,10 @@ A C++23 market data engine that reconstructs the visible order book for every sy
 
 [How it works](#how-it-works) · [Build and test](#build-and-test) · [Download the dataset](#full-day-dataset) · [UDP tuning](#udp-tuning)
 
+![UDP receiver starting on port 6969, followed by AAPL bids, asks and trades updating at the market open](docs/live-replay.gif)
+
+*The UDP receiver starts up, then the recording jumps to the 09:30 market open on January 30, 2019. AAPL bids, asks and trades update in the terminal at 10× speed.*
+
 ## How it works
 
 ![Benchmark and live replay paths converge on BookEngine and MarketState. Live mode also publishes snapshots to the terminal.](docs/architecture.svg)
@@ -27,6 +31,7 @@ A C++23 market data engine that reconstructs the visible order book for every sy
 | Process a large ITCH file | [`mmap`](src/data_source/filesource/FileSource.h) and [`std::span<const std::byte>`](src/parser/ItchFrameReader.h) | The parser reads each message directly from mapped memory without allocating or copying a separate buffer. |
 | Catch malformed messages | [`constexpr` length table](include/configs/ItchConfigs.h) | The message type indexes its expected length directly, so the parser can reject invalid sizes before reading fixed offsets. |
 | Maintain the trade tape and locate broken trades | [`std::vector` with reserved capacity and `std::ranges::lower_bound`](src/tradebook/Tradebook.h) | Reserving capacity reduces reallocations as trades arrive. Ordered match numbers allow binary search for the original trade. |
+| Keep frequently used data in cache | [CPU pinning with `pthread_setaffinity_np`](apps/engine.cpp) | Pinning the feed and renderer threads to separate cores prevents thread migration and can improve cache locality. |
 | Share snapshots without blocking the feed | [`std::mutex` with `std::try_to_lock` on the publisher](src/snapshot/SnapshotPublisher.h) | The mutex protects the snapshot copy. If the renderer holds the lock, the publisher skips that update and continues processing messages. |
 | Measure throughput without timing every message | [`if constexpr`](benchmarks/BenchmarkRunner.h) | The compiler omits per-message timestamp reads and histogram updates when latency measurement is disabled. |
 
