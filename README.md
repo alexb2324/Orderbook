@@ -106,7 +106,7 @@ The vector had lower p99 latency for all six events shown. Executions (`E`) show
 | Memory | 29.95 GiB visible to Linux |
 | OS | Ubuntu 26.04.1 LTS, Linux 7.0.0-48-generic, x86-64 |
 | Toolchain | GCC 15.2.0, CMake 4.2.3, Release `-O3 -DNDEBUG -std=gnu++23` |
-| Input | [Nasdaq TotalView-ITCH](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) · `01302019.NASDAQ_ITCH50` · 11,245,883,092 bytes |
+| Input | [Nasdaq TotalView-ITCH](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) · `01302019.NASDAQ_ITCH50` |
 
 These results cover one trading day on one machine. See the [raw benchmark results](benchmarks/reference/raw/) for individual runs, latency distributions and CPU counters.
 
@@ -130,7 +130,7 @@ The terminal shows up to ten levels on each side and ten recent unbroken trades 
 ./build-vector/FeedReplay res/01302019.NASDAQ_ITCH50 127.0.0.1 6969 10 09:30
 ```
 
-The [pacer](src/replay/Pacer.h) uses timestamps in exchange time. This example replays the pre-open at 1000× to build the book, switches to 10× from 09:30 until 16:05, then returns to 1000×. The middle interval alone takes 39 minutes 30 seconds at that speed. Omitting the start time applies the requested speed from the first message until 16:05.
+The [pacer](src/replay/Pacer.h) uses timestamps in exchange time. This example replays the pre-open at 1000× to build the book, switches to 10× from 09:30 until 16:05, then returns to 1000×. Omitting the start time applies the requested speed from the first message until 16:05.
 
 ### UDP tuning
 
