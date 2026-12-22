@@ -1,0 +1,3 @@
+Processed 368366634 messages (11245883092 bytes) in 25.046 s
+14.71 M msgs/s, 449.0 MB/s, 68.0 ns/message
+Live orders: 0, recorded trades: 9592913

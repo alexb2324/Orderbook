@@ -28,7 +28,7 @@ public:
             startAt_ = std::max(startAt_, timestamp);
             started_ = true;
         }
-        // Only the interval from the requested start to 16:00 uses the selected speed.
+        // Only the interval from the requested start to 16:05 uses the selected speed.
         const auto elapsed = std::max(timestamp, exchangeStart_) - exchangeStart_;
         const auto regularEnd = std::min(timestamp, fastForwardAfterMarketClose);
         const auto regular = regularEnd > startAt_ ? regularEnd - startAt_ : 0;

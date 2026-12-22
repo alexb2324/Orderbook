@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="264" viewBox="0 0 920 264" font-family="DejaVu Sans, sans-serif">
+<title>Full-session performance</title><desc>Three throughput runs per book  /  Separate dispatch timing run</desc>
+<rect width="100%" height="100%" rx="12" fill="#f5f8fc"/>
+<text x="26" y="35" fill="#172942" font-size="23" font-weight="700" text-anchor="start">Full-session performance</text>
+<text x="26" y="64" fill="#49617c" font-size="15" font-weight="400" text-anchor="start">Three throughput runs per book  /  Separate dispatch timing run</text>
+<rect x="695" y="22" width="14" height="14" rx="3" fill="#08796c"/>
+<text x="716" y="35" fill="#08796c" font-size="16" font-weight="700" text-anchor="start">Vector</text>
+<rect x="805" y="22" width="14" height="14" rx="3" fill="#4259b5"/>
+<text x="826" y="35" fill="#4259b5" font-size="16" font-weight="700" text-anchor="start">Map</text>
+<text x="26" y="116" fill="#172942" font-size="17" font-weight="700" text-anchor="start">Throughput</text>
+<rect x="205" y="83" width="535.00" height="21" rx="3" fill="#08796c"/>
+<text x="751.0" y="99" fill="#08796c" font-size="16" font-weight="700" text-anchor="start">14.92 M msg/s</text>
+<rect x="205" y="112" width="360.37" height="21" rx="3" fill="#4259b5"/>
+<text x="576.3719839142091" y="128" fill="#4259b5" font-size="16" font-weight="700" text-anchor="start">10.05 M msg/s</text>
+<text x="26" y="195" fill="#172942" font-size="17" font-weight="700" text-anchor="start">p99 latency</text>
+<rect x="205" y="162" width="462.32" height="21" rx="3" fill="#08796c"/>
+<text x="678.3162583518931" y="178" fill="#08796c" font-size="16" font-weight="700" text-anchor="start">388 ns</text>
+<rect x="205" y="191" width="535.00" height="21" rx="3" fill="#4259b5"/>
+<text x="751.0" y="207" fill="#4259b5" font-size="16" font-weight="700" text-anchor="start">449 ns</text>
+</svg>
