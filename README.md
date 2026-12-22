@@ -11,25 +11,7 @@ A C++23 market data engine that reconstructs the visible order book for every sy
 
 ## How it works
 
-```text
-Historical ITCH file
-  ├─ BENCHMARK ── memory-mapped frames ───────────────────────┐
-  └─ FeedReplay ── exchange clock ── MoldUDP64 over UDP       │
-                                       │                     │
-                         LIVE ── sequence checks             │
-                                       └──────────┬──────────┘
-                                              BookEngine
-                                                  │
-                                      ITCH decode and dispatch
-                                                  │
-                                             MarketState
-                                      ┌───────────┼───────────┐
-                               symbol directory   │       trade tape
-                                           order ID table
-                                           per-symbol books
-                                                  │
-                                    LIVE ── snapshot ── terminal
-```
+![Benchmark and live replay paths converge on BookEngine and MarketState. Live mode also publishes snapshots to the terminal.](docs/architecture.svg)
 
 - **[FeedReplay](apps/feed_sim.cpp)** reads a historical session, groups length-prefixed messages into [MoldUDP64](https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/moldudp64.pdf) datagrams and sends them over IPv4 UDP. It emits heartbeats during idle periods and an end-of-session packet at EOF.
 - **[OrderbookEngine](apps/engine.cpp)** accepts the replay in `LIVE` mode or processes a file directly in `BENCHMARK` mode. The same [BookEngine](src/book_engine/BookEngine.h) handles both paths. The symbol argument only selects the display.
@@ -38,13 +20,15 @@ Historical ITCH file
 
 ### C++ design choices
 
-| Decision | Implementation |
-| --- | --- |
-| Avoid copying each input message | [RAII file mapping](src/data_source/filesource/FileSource.h) and [`std::span<const std::byte>` frames](src/parser/ItchFrameReader.h) keep byte views tied to the input buffer. |
-| Validate before reading fixed offsets | A [`constexpr` length table](include/configs/ItchConfigs.h) checks the message type and size. [Decoders](src/parser/Decode.h) use `memcpy` and `std::byteswap` for big-endian fields. |
-| Keep best prices easy to access | [Sorted vectors](src/orderbook/VectorOrderbook.h) store the best levels at the back and expose reverse views. The [map alternative](src/orderbook/MapOrderbook.h) orders keys by side. CMake selects the type at compile time. |
-| Separate rendering from book updates | One thread owns market state. The [publisher](src/snapshot/SnapshotPublisher.h) builds a snapshot and uses `std::try_to_lock`. A busy renderer can cost a display update. The engine still processes every feed event in sequence. A `std::jthread` renders the copied data. |
-| Measure without always paying for timing | [`if constexpr`](benchmarks/BenchmarkRunner.h) compiles the per-message timestamp reads and histogram updates out of throughput runs. |
+| Problem | Implementation | Reasoning |
+| --- | --- | --- |
+| Maintain a per-symbol order book and update the best bid and ask | [One sorted `std::vector` per side](src/orderbook/VectorOrderbook.h) | The best price sits at the back, so adding or removing the best level avoids shifting deeper levels. |
+| Track all live orders across symbols | [Global live order table using `absl::flat_hash_map`](src/market_state/Market.h) | One lookup by order ID retrieves the stock locate, side, price and remaining quantity for a cancellation or execution. |
+| Process a large ITCH file | [`mmap`](src/data_source/filesource/FileSource.h) and [`std::span<const std::byte>`](src/parser/ItchFrameReader.h) | The parser reads each message directly from mapped memory without allocating or copying a separate buffer. |
+| Catch malformed messages | [`constexpr` length table](include/configs/ItchConfigs.h) | The message type indexes its expected length directly, so the parser can reject invalid sizes before reading fixed offsets. |
+| Maintain the trade tape and locate broken trades | [`std::vector` with reserved capacity and `std::ranges::lower_bound`](src/tradebook/Tradebook.h) | Reserving capacity reduces reallocations as trades arrive. Ordered match numbers allow binary search for the original trade. |
+| Share snapshots without blocking the feed | [`std::mutex` with `std::try_to_lock` on the publisher](src/snapshot/SnapshotPublisher.h) | The mutex protects the snapshot copy. If the renderer holds the lock, the publisher skips that update and continues processing messages. |
+| Measure throughput without timing every message | [`if constexpr`](benchmarks/BenchmarkRunner.h) | The compiler omits per-message timestamp reads and histogram updates when latency measurement is disabled. |
 
 ## Build and test
 
@@ -106,7 +90,25 @@ The sorted vector processed **368,366,634 messages in 24.691 seconds** (14.92 mi
 
 These are single-threaded, in-process measurements. Throughput is the median of three full-file runs per build, including framing, decoding and state updates. A separate instrumented run measures dispatch latency. Both paths exclude UDP and terminal rendering.
 
-[Benchmark report, per-message latency and raw runs](benchmarks/README.md) · [Reproduce the comparison](benchmarks/README.md#reproduce-the-comparison)
+### Dispatch latency by event
+
+![99th percentile dispatch latency in nanoseconds for six ITCH order events, comparing vector and map books](benchmarks/reference/events.svg)
+
+The vector had lower p99 latency for all six events shown. Executions (`E`) showed the largest gap at **628 ns for the vector versus 1,356 ns for the map**. Stock registration (`R`) went the other way. The vector reserves capacity for both sides of the book during registration, and its p99 was 5,546 ns compared with 40 ns for the map.
+
+### Reference environment
+
+| Component | Configuration |
+| --- | --- |
+| Source | [16a2cba](https://github.com/alexb2324/TradingSystem/commit/16a2cba724262e8c8c2fae903fe72e3c20d234a7) · Abseil `22760ff` |
+| CPU | AMD Ryzen 7 7800X3D, 8 cores / 16 threads, 96 MiB L3 |
+| Scheduling | Logical CPU 1, performance governor, boost enabled |
+| Memory | 29.95 GiB visible to Linux |
+| OS | Ubuntu 26.04.1 LTS, Linux 7.0.0-48-generic, x86-64 |
+| Toolchain | GCC 15.2.0, CMake 4.2.3, Release `-O3 -DNDEBUG -std=gnu++23` |
+| Input | [Nasdaq TotalView-ITCH](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) · `01302019.NASDAQ_ITCH50` · 11,245,883,092 bytes |
+
+These results cover one trading day on one machine. See the [raw benchmark results](benchmarks/reference/raw/) for individual runs, latency distributions and CPU counters.
 
 ## Live replay
 

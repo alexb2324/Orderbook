@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="500" viewBox="0 0 920 500" font-family="DejaVu Sans, sans-serif" text-anchor="middle" fill="#172942">
+  <title>Two input paths, one order book engine</title>
+  <desc>Benchmark mode reads the ITCH file directly. Live mode paces and sends the file over UDP, then checks the packet sequence. Both paths update the same market state. Only live mode publishes snapshots to the terminal.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0 7 4 0 8Z" fill="#61748d"/>
+    </marker>
+  </defs>
+  <rect width="920" height="500" rx="14" fill="#f5f8fc"/>
+  <g fill="none" stroke="#61748d" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M460 62V78H235V98"/>
+    <path d="M460 62V78H685V98"/>
+    <path d="M235 205V227H335V247"/>
+    <path d="M685 205V227H585V247"/>
+    <path d="M460 300V322"/>
+    <path d="M460 406V432"/>
+  </g>
+  <rect x="305" y="16" width="310" height="46" rx="9" fill="#172942"/>
+  <text x="460" y="46" fill="white" font-size="19" font-weight="bold">Historical ITCH 5.0 file</text>
+  <rect x="24" y="101" width="422" height="104" rx="10" fill="#def3ee" stroke="#82c6b9"/>
+  <rect x="474" y="101" width="422" height="104" rx="10" fill="#e7ebfc" stroke="#a8b5e8"/>
+  <g font-size="16" font-weight="bold" letter-spacing="1.4">
+    <text x="235" y="128" fill="#07695d">BENCHMARK</text>
+    <text x="685" y="128" fill="#374fa4">LIVE</text>
+  </g>
+  <g font-size="18" font-weight="bold">
+    <text x="235" y="160">BenchmarkRunner</text>
+    <text x="685" y="160">FeedReplay → UDP → FeedHandler</text>
+  </g>
+  <g font-size="16">
+    <text x="235" y="185">Read memory-mapped frames at full speed</text>
+    <text x="685" y="185">Pace messages and check packet order</text>
+  </g>
+  <rect x="148" y="250" width="624" height="50" rx="9" fill="#172942"/>
+  <text x="460" y="282" font-size="18" fill="white"><tspan font-weight="bold">BookEngine</tspan>  ·  Validate, decode and dispatch ITCH messages</text>
+  <rect x="24" y="325" width="872" height="81" rx="10" fill="white" stroke="#b7c6d6"/>
+  <text x="460" y="354" font-size="19" font-weight="bold">MarketState</text>
+  <path d="M280 365v28M640 365v28" stroke="#b7c6d6"/>
+  <g font-size="17">
+    <text x="152" y="386">Stock directory</text>
+    <text x="460" y="386">Order IDs and per-symbol books</text>
+    <text x="768" y="386">Trade tape</text>
+  </g>
+  <rect x="162" y="435" width="596" height="48" rx="9" fill="#e7ebfc" stroke="#a8b5e8"/>
+  <text x="460" y="465" font-size="17" fill="#374fa4"><tspan font-weight="bold">LIVE ONLY</tspan>  ·  SnapshotPublisher → ConsoleRenderer</text>
+</svg>

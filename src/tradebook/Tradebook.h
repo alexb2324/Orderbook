@@ -22,7 +22,6 @@ public:
     [[nodiscard]] Trade& lastTrade() { return tradeTape_.back(); }
     [[nodiscard]] std::size_t size() const noexcept { return tradeTape_.size(); }
 
-    // Binary search requires nondecreasing match numbers within a session.
     void recordTrade(const Trade& trade)
     {
         if (!tradeTape_.empty() && trade.matchNumber < tradeTape_.back().matchNumber) [[unlikely]]
@@ -30,6 +29,7 @@ public:
         tradeTape_.push_back(trade);
     }
 
+    // Binary search requires nondecreasing match numbers within a session.
     Trade* findTrade(const itch::MatchNumber matchNumber)
     {
         const auto it = std::ranges::lower_bound(tradeTape_, matchNumber, {}, &Trade::matchNumber);
