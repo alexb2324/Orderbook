@@ -1,4 +1,0 @@
-Processed 368366634 messages (11245883092 bytes) in 36.412 s
-10.12 M msgs/s, 308.9 MB/s, 98.8 ns/message
-Live orders: 0, recorded trades: 9592913
-Peak RSS (KiB): 11821380
