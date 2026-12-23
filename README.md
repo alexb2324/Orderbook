@@ -115,7 +115,6 @@ The vector had lower p99 latency for all six events shown. Executions (`E`) show
 | Toolchain | GCC 15.2.0, CMake 4.2.3, Release `-O3 -DNDEBUG -std=gnu++23` |
 | Input | [Nasdaq TotalView-ITCH](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) · `01302019.NASDAQ_ITCH50` |
 
-These results cover one trading day on one machine. See the [raw benchmark results](benchmarks/reference/raw/) for individual runs, latency distributions and CPU counters.
 
 ## Live replay
 
