@@ -42,8 +42,8 @@ A C++23 market data engine that reconstructs the visible order book for every sy
 Use **Linux on x86-64**, CMake 3.31.6 or newer, Git, a build tool such as Make, and a C++23 compiler and standard library with `<print>`. The reference build used GCC 15.2. The project uses Linux socket APIs, thread affinity and x86 timestamp counters. Abseil is a Git submodule.
 
 ```bash
-git clone --recurse-submodules https://github.com/alexb2324/TradingSystem.git
-cd TradingSystem
+git clone --recurse-submodules https://github.com/alexb2324/Orderbook.git
+cd Orderbook
 cmake -S . -B build-vector -DCMAKE_BUILD_TYPE=Release -DORDERBOOK_TYPE=VECTOR
 cmake --build build-vector -j4
 ctest --test-dir build-vector --output-on-failure
@@ -107,7 +107,7 @@ The vector had lower p99 latency for all six events shown. Executions (`E`) show
 
 | Component | Configuration |
 | --- | --- |
-| Source | [16a2cba](https://github.com/alexb2324/TradingSystem/commit/16a2cba724262e8c8c2fae903fe72e3c20d234a7) · Abseil `22760ff` |
+| Source | [16a2cba](https://github.com/alexb2324/Orderbook/commit/16a2cba724262e8c8c2fae903fe72e3c20d234a7) · Abseil `22760ff` |
 | CPU | AMD Ryzen 7 7800X3D, 8 cores / 16 threads, 96 MiB L3 |
 | Scheduling | Logical CPU 1, performance governor, boost enabled |
 | Memory | 29.95 GiB visible to Linux |
