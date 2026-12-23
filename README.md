@@ -107,9 +107,7 @@ The vector had lower p99 latency for all six events shown. Executions (`E`) show
 
 | Component | Configuration |
 | --- | --- |
-| Source | [16a2cba](https://github.com/alexb2324/Orderbook/commit/16a2cba724262e8c8c2fae903fe72e3c20d234a7) · Abseil `22760ff` |
 | CPU | AMD Ryzen 7 7800X3D, 8 cores / 16 threads, 96 MiB L3 |
-| Scheduling | Logical CPU 1, performance governor, boost enabled |
 | Memory | 29.95 GiB visible to Linux |
 | OS | Ubuntu 26.04.1 LTS, Linux 7.0.0-48-generic, x86-64 |
 | Toolchain | GCC 15.2.0, CMake 4.2.3, Release `-O3 -DNDEBUG -std=gnu++23` |
